@@ -1,0 +1,19 @@
+# Copy to fnox.toml (gitignored) and fill in your own values.
+#
+# Providers must be declared HERE, not inherited from ~/fnox.toml.
+# agent-git.sh does `pushd bin/` before `fnox exec`, so fnox resolves config from
+# this repo and stops; it never reads the home config. Without this block every
+# secret below fails with "Provider 'age' not configured in profile 'default'"
+# and AgentGit authenticates with nothing.
+default_provider = "age"
+
+[providers.age]
+type = "age"
+recipients = ["age1your-public-key-here"]
+
+[secrets]
+# Set with: fnox set GitHubApp__ClientId "<value>"   (and likewise below)
+# GitHubApp__ClientId
+# GitHubApp__AppId
+# GitHubApp__PrivateKeyPath
+# GitHubApp__AgentName
