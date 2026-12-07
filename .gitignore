@@ -1,0 +1,15 @@
+bin/
+obj/
+.idea/
+
+# Secrets — never commit these
+*.pem
+appsettings.json
+appsettings.*.json
+!appsettings.json.example
+.env
+.DS_Store
+.DS_Store/
+
+# Local secrets config (see fnox.toml.example)
+fnox.toml
