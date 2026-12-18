@@ -16,6 +16,7 @@ jobs:
     uses: stand-sure-org/Oui-DELIVER/.github/workflows/claude-code-review.yml@main
     with:
       allow_approve: true
+      use_wif: true
       additional_context: |
         AgentGit is a .NET 10 console app that gives AI agents bot identity when
         committing and pushing to GitHub repositories. It authenticates via the
@@ -36,5 +37,3 @@ jobs:
           # wrapper emits:
           {"event":"watch_request","repo":"owner/repo","pr":"123"}
           # (if a PR exists for the current branch)
-    secrets:
-      anthropicKey: ${{ secrets.ANTHROPIC_API_KEY }}
