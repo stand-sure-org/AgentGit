@@ -14,7 +14,18 @@ Thanks for your interest in contributing! Here's how to get started.
 3. Run tests:
    ```bash
    dotnet test AgentGit.slnx
+   scripts/tests/install.test.sh
    ```
+4. Install the binary (only needed if you commit through AgentGit locally). It
+   builds `origin/main`, not your branch, so your work in progress never becomes
+   the binary other agents use:
+   ```bash
+   scripts/install.sh
+   ```
+   Re-run it after each merge to `main`.
+
+The SDK is pinned in `global.json` (10.0.405, latest patch). Use that SDK so
+lockfiles stay stable.
 
 ## Making Changes
 

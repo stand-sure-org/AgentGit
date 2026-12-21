@@ -100,5 +100,22 @@ out=$(PATH="$PATH_NO_FNOX" "$SRC/scripts/agent-git.sh" "$REPO" -m hi 2>&1); rc=$
 check "uninstalled wrapper exits non-zero" '[ $rc -ne 0 ]'
 check "uninstalled wrapper points at install.sh" '[[ "$out" == *"install.sh"* ]]'
 
+# --- version dir is private to the user -----------------------------------
+check "version dir is mode 700" '[ "$(stat -f %Lp "$ROOT/$SHA2")" = 700 ]'
+
+# --- with fnox.toml installed, the wrapper runs the binary under fnox exec -
+FNOX_PATH="$T/withfnox"; mkdir -p "$FNOX_PATH"
+for t in bash git dirname pwd cat; do ln -s "$(command -v $t)" "$FNOX_PATH/$t"; done
+{
+    echo '#!/usr/bin/env bash'
+    echo "echo \"fnox-cwd=\$(pwd -P)\" >> '$T/fnox.log'"
+    echo '[ "$1" = exec ] && [ "$2" = -- ] && shift 2 && exec "$@"'
+    echo 'exit 9'
+} > "$FNOX_PATH/fnox"
+chmod +x "$FNOX_PATH/fnox"
+out=$(PATH="$FNOX_PATH" "$ROOT/current/agent-git.sh" "$REPO" -m hi 2>&1)
+check "fnox exec wraps the binary" '[[ "$out" == *"args=-m hi"* ]] && [ -s "$T/fnox.log" ]'
+check "fnox runs from the install dir" 'grep -q "fnox-cwd=$(cd "$ROOT/$SHA2" && pwd -P)" "$T/fnox.log"'
+
 echo "# $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
