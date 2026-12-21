@@ -33,4 +33,7 @@ internal static partial class LoggerMessages
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Private key file not found: {Path}")]
     public static partial void PrivateKeyNotFound(this ILogger logger, string path);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Resolved bot user id {BotUserId} for {BotName}")]
+    public static partial void ResolvedBotUserId(this ILogger logger, long botUserId, string botName);
 }

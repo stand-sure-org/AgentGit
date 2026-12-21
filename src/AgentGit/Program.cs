@@ -14,6 +14,7 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.AddHttpClient<IGitHubAppAuthenticator, GitHubAppAuthenticator>();
+builder.Services.AddHttpClient<IGitHubUserResolver, GitHubUserResolver>();
 builder.Services.AddSingleton<IGitProcessRunner, GitProcessRunner>();
 
 using IHost host = builder.Build();
@@ -22,6 +23,7 @@ ILogger logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger
 GitHubAppSettings settings = host.Services.GetRequiredService<IOptions<GitHubAppSettings>>().Value;
 IGitProcessRunner git = host.Services.GetRequiredService<IGitProcessRunner>();
 IGitHubAppAuthenticator auth = host.Services.GetRequiredService<IGitHubAppAuthenticator>();
+IGitHubUserResolver users = host.Services.GetRequiredService<IGitHubUserResolver>();
 
 string repoPath = Environment.GetEnvironmentVariable("AGENT_GIT_REPO")
     ?? Directory.GetCurrentDirectory();
@@ -55,8 +57,12 @@ logger.TokenAcquired(expiresAt);
 
 // Commit
 string[] commitArgs = args.Length > 0 ? args : ["-m", "Agent update"];
-string botName = $"{settings.AgentName}[bot]";
-string botEmail = $"{settings.AppId}+{settings.AgentName}[bot]@users.noreply.github.com";
+string botName = BotIdentity.Name(settings.AgentName);
+long botUserId = settings.BotUserId > 0
+    ? settings.BotUserId
+    : await users.GetUserIdAsync(botName, token);
+logger.ResolvedBotUserId(botUserId, botName);
+string botEmail = BotIdentity.Email(botUserId, settings.AgentName);
 
 logger.Committing(botName, string.Join(" ", commitArgs));
 int commitExit = git.Commit(repoPath, botName, botEmail, commitArgs);

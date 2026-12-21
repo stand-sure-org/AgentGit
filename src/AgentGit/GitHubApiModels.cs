@@ -19,4 +19,5 @@ internal sealed class AccessTokenResponse
 
 [JsonSerializable(typeof(InstallationResponse))]
 [JsonSerializable(typeof(AccessTokenResponse))]
+[JsonSerializable(typeof(UserResponse))]
 internal partial class GitHubApiJsonContext : JsonSerializerContext;
