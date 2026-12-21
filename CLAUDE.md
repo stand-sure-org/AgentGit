@@ -15,9 +15,23 @@ dotnet build AgentGit.slnx
 # Run tests
 dotnet test AgentGit.slnx
 
-# Publish Native AOT binary (used by the wrapper script)
-dotnet publish src/AgentGit/AgentGit.csproj -c Release -o bin
+# Install the binary agents run (builds origin/main, never the checked-out branch)
+scripts/install.sh
+
+# Install script tests (hermetic: fake dotnet, temp install root)
+scripts/tests/install.test.sh
 ```
+
+`scripts/install.sh` publishes `origin/main` in a throwaway worktree into
+`~/.local/share/agentgit/<sha>/` and points `~/.local/share/agentgit/current`
+at it. Each version dir holds `AgentGit`, `agent-git.sh`, and copies of the
+local `src/AgentGit/appsettings.json` and `fnox.toml`. **Run it after every
+merge to main** — nothing rebuilds automatically. Roll back with
+`ln -sfn <older-sha> ~/.local/share/agentgit/current`.
+
+The guarded hook (`~/.claude/hooks/agent-git-policy.sh`, `AGENT_GIT=`) runs
+`~/.local/share/agentgit/current/agent-git.sh`, so checking out a branch here
+never changes what agents commit with.
 
 Uses the XML-based `.slnx` solution format (not `.sln`). Produces an ~8MB native arm64 binary.
 
@@ -26,10 +40,10 @@ Uses the XML-based `.slnx` solution format (not `.sln`). Produces an ~8MB native
 Agents don't call the binary directly. Use the wrapper script:
 
 ```bash
-# Direct usage
-scripts/agent-git.sh /path/to/repo -m "commit message"
-scripts/agent-git.sh /path/to/repo -am "stage and commit"
-scripts/agent-git.sh /path/to/repo --allow-empty -m "empty commit"
+# Direct usage (the installed wrapper)
+~/.local/share/agentgit/current/agent-git.sh /path/to/repo -m "commit message"
+~/.local/share/agentgit/current/agent-git.sh /path/to/repo -am "stage and commit"
+~/.local/share/agentgit/current/agent-git.sh /path/to/repo --allow-empty -m "empty commit"
 ```
 
 All args after the repo path pass through to `git commit` unchanged.

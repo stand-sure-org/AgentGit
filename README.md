@@ -103,10 +103,14 @@ Repeat for each organization you want the agent to commit to. AgentGit dynamical
 ```bash
 git clone https://github.com/stand-sure-org/AgentGit.git
 cd AgentGit
-dotnet publish src/AgentGit/AgentGit.csproj -c Release -o bin
+scripts/install.sh
 ```
 
-This produces a native AOT binary (~8MB, no .NET runtime required at runtime).
+This publishes `origin/main` as a native AOT binary (~8MB, no .NET runtime
+required at runtime) into `~/.local/share/agentgit/<sha>/` and points
+`~/.local/share/agentgit/current` at it. Configure first (below): the install
+copies your local `src/AgentGit/appsettings.json` and `fnox.toml` alongside the
+binary. Re-run it after pulling new changes; old versions are kept for rollback.
 
 ### Configure
 
@@ -143,9 +147,9 @@ export GitHubApp__AgentName="your-app-name"
 ### Via the wrapper script (recommended)
 
 ```bash
-scripts/agent-git.sh /path/to/repo -m "your commit message"
-scripts/agent-git.sh /path/to/repo -am "stage and commit"
-scripts/agent-git.sh /path/to/repo --allow-empty -m "empty commit"
+~/.local/share/agentgit/current/agent-git.sh /path/to/repo -m "your commit message"
+~/.local/share/agentgit/current/agent-git.sh /path/to/repo -am "stage and commit"
+~/.local/share/agentgit/current/agent-git.sh /path/to/repo --allow-empty -m "empty commit"
 ```
 
 All arguments after the repo path pass through to `git commit` unchanged.
