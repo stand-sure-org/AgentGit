@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install the AgentGit binary that agent-git-guarded.sh runs.
+# Install the AgentGit binary that agents commit with: ~/.claude/hooks/agent-git-guarded.sh
+# execs AGENT_GIT from agent-git-policy.sh, which is $AGENTGIT_HOME/current/agent-git.sh.
 #
 # Builds origin/main (never the checked-out branch) in a throwaway worktree and
 # installs it as $AGENTGIT_HOME/<sha>/, then points $AGENTGIT_HOME/current at it.
@@ -42,6 +43,7 @@ echo "agentgit: publishing $SHA"
 "$DOTNET" publish "$WORK/src/src/AgentGit/AgentGit.csproj" -c Release -o "$STAGE" --nologo
 
 [[ -x "$STAGE/AgentGit" ]] || { echo "agentgit: publish produced no AgentGit binary" >&2; exit 1; }
+chmod 700 "$STAGE"
 
 install -m 0755 "$WORK/src/scripts/agent-git.sh" "$STAGE/agent-git.sh"
 for f in src/AgentGit/appsettings.json fnox.toml; do

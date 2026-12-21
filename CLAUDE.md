@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **Live infrastructure:** every agent on this machine commits through the binary built here. After a merge to `main`, run `scripts/install.sh`. The agent-neutral rules are in `AGENTS.md`.
+
 ## What This Is
 
 AgentGit is a .NET 10 Native AOT console app that gives AI agents bot identity when committing and pushing to GitHub repositories. It authenticates via the `stand-sure-ai` GitHub App using JWT → installation token flow.
@@ -130,12 +132,22 @@ Native AOT binary with single-responsibility internal classes:
 5. `git commit` with bot identity env vars (`GitProcessRunner`)
 6. `git push` via `GIT_ASKPASS` — token never in CLI args or `ps aux` (`GitProcessRunner`)
 
-Bot identity format: `{agentName}[bot]` / `{appId}+{agentName}[bot]@users.noreply.github.com`
+Bot identity format: `{agentName}[bot]` / `{botUserId}+{agentName}[bot]@users.noreply.github.com`.
+`botUserId` is the bot account's GitHub user id (looked up via `GET /users/{agentName}[bot]`,
+or set `GitHubApp:BotUserId` to skip the lookup) — **not** the App id. With the App id,
+GitHub attributes the commit to no account and rulesets that require attributed
+changes block the PR.
 
 ## Hook Integration
 
-A global Claude Code `PreToolUse:Bash` hook (`~/.claude/hooks/agent-git-intercept.sh`) intercepts any Bash command containing `git commit` and rewrites it to use agent-git. Handles:
+The hooks live in `~/.claude/hooks` (repo `stand-sure-org/claude-hooks`):
 
-- Standalone: `git commit -m "msg"`
-- Chained: `git add . && git commit -m "msg"`
-- Any git commit flags pass through unchanged
+| File | Role |
+|------|------|
+| `agent-git-intercept.sh` | `PreToolUse:Bash` hook. Rewrites `git commit` (standalone or chained) to `agent-git-guarded.sh` for allow-listed repo owners; blocks deny-listed owners; leaves others as plain local commits. Advisory only — it sees command text, not the real cwd. |
+| `agent-git-guarded.sh` | Run-time guard. Resolves the real repo, re-checks the owner policy, refuses the default branch, detached HEAD and `--no-verify`, then execs `AGENT_GIT`. Agents may call it directly: `agent-git-guarded.sh --no-gpg-sign -F msgfile`. |
+| `agent-git-policy.sh` | Allow/deny lists and `AGENT_GIT`, the absolute path of the installed wrapper: `~/.local/share/agentgit/current/agent-git.sh`. |
+
+So the chain is: `git commit` → intercept → `agent-git-guarded.sh` → installed `agent-git.sh` → `AgentGit` binary (commit + push).
+
+**Never edit files under `~/.local/share/agentgit/` or the hooks in place** to test a change: every agent on the machine commits through them. Change this repo, merge, then run `scripts/install.sh`.
