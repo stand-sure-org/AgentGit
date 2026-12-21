@@ -101,7 +101,8 @@ check "uninstalled wrapper exits non-zero" '[ $rc -ne 0 ]'
 check "uninstalled wrapper points at install.sh" '[[ "$out" == *"install.sh"* ]]'
 
 # --- version dir is private to the user -----------------------------------
-check "version dir is mode 700" '[ "$(stat -f %Lp "$ROOT/$SHA2")" = 700 ]'
+mode_of() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }  # GNU, then BSD/macOS
+check "version dir is mode 700" '[ "$(mode_of "$ROOT/$SHA2")" = 700 ]'
 
 # --- with fnox.toml installed, the wrapper runs the binary under fnox exec -
 FNOX_PATH="$T/withfnox"; mkdir -p "$FNOX_PATH"
