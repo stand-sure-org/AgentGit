@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
+# Runtime wrapper for the installed AgentGit binary. scripts/install.sh copies it
+# next to the binary in ~/.local/share/agentgit/<sha>/; it never builds anything.
+# Run from the source checkout it refuses, since no binary lives there.
 
 set -e
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="${SCRIPT_DIR}/../src/AgentGit"
-BIN_DIR="${SCRIPT_DIR}/../bin"
+BIN_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Rebuild if source is newer than published binary
-if [[ "${PROJECT_DIR}/Program.cs" -nt "${BIN_DIR}/AgentGit" ]] || \
-   [[ "${PROJECT_DIR}/appsettings.json" -nt "${BIN_DIR}/appsettings.json" ]] || \
-   [[ "${PROJECT_DIR}/AgentGit.csproj" -nt "${BIN_DIR}/AgentGit" ]]; then
-    dotnet publish "${PROJECT_DIR}/AgentGit.csproj" -c Release -o "${BIN_DIR}" --nologo -v quiet 2>&1
+if [[ ! -x "${BIN_DIR}/AgentGit" ]]; then
+    echo "Error: no AgentGit binary in ${BIN_DIR}. Install one with scripts/install.sh" >&2
+    exit 1
 fi
 
 repo_dir="$1"
@@ -30,7 +29,7 @@ fi
 export AGENT_GIT_REPO="$repo_dir"
 
 pushd "${BIN_DIR}" > /dev/null
-if command -v fnox &> /dev/null; then
+if [[ -f "${BIN_DIR}/fnox.toml" ]] && command -v fnox &> /dev/null; then
     fnox exec -- ./AgentGit "$@"
 else
     ./AgentGit "$@"
