@@ -54,4 +54,30 @@ public class GitProcessRunnerTests
             Environment.SetEnvironmentVariable(name, before);
         }
     }
+
+    [Fact]
+    public void Push_start_info_lets_git_and_remote_messages_reach_the_caller()
+    {
+        var psi = GitProcessRunner.CreatePushStartInfo(
+            "/repo", "bot[bot]", "bot@example.com", "tok-under-test", "/tmp/askpass.sh", "org", "repo", "feat/x");
+
+        psi.RedirectStandardOutput.Should().BeFalse();
+        psi.RedirectStandardError.Should().BeFalse();
+        psi.WorkingDirectory.Should().Be("/repo");
+        psi.ArgumentList.Should().Equal(
+            "-c", "credential.helper=", "push", "https://x-access-token@github.com/org/repo.git", "feat/x");
+        psi.Environment["AGENTGIT_TOKEN"].Should().Be("tok-under-test");
+        psi.Environment["GIT_ASKPASS"].Should().Be("/tmp/askpass.sh");
+        psi.Environment["GIT_TERMINAL_PROMPT"].Should().Be("0");
+        psi.Environment["GIT_COMMITTER_NAME"].Should().Be("bot[bot]");
+    }
+
+    [Fact]
+    public void Push_start_info_keeps_the_token_out_of_the_arguments()
+    {
+        var psi = GitProcessRunner.CreatePushStartInfo(
+            "/repo", "bot[bot]", "bot@example.com", "tok-under-test", "/tmp/askpass.sh", "org", "repo", "main");
+
+        psi.ArgumentList.Should().NotContain(a => a.Contains("tok-under-test"));
+    }
 }

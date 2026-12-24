@@ -108,41 +108,13 @@ internal sealed class GitProcessRunner : IGitProcessRunner
 
         try
         {
-            var psi = new ProcessStartInfo("git")
-            {
-                WorkingDirectory = repoPath,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                EnvironmentVariables =
-                {
-                    ["GIT_AUTHOR_NAME"] = botName,
-                    ["GIT_AUTHOR_EMAIL"] = botEmail,
-                    ["GIT_COMMITTER_NAME"] = botName,
-                    ["GIT_COMMITTER_EMAIL"] = botEmail,
-                    ["AGENTGIT_TOKEN"] = token,
-                    ["GIT_ASKPASS"] = askPassScript,
-                    ["GIT_TERMINAL_PROMPT"] = "0",
-                },
-            };
-
-            string pushUrl = $"https://x-access-token@github.com/{owner}/{repo}.git";
-            psi.ArgumentList.Add("-c");
-            psi.ArgumentList.Add("credential.helper=");
-            psi.ArgumentList.Add("push");
-            psi.ArgumentList.Add(pushUrl);
-            psi.ArgumentList.Add(branch);
-
-            using Process? process = Process.Start(psi);
+            using Process? process = Process.Start(
+                CreatePushStartInfo(repoPath, botName, botEmail, token, askPassScript, owner, repo, branch));
             if (process is null)
             {
                 return 1;
             }
 
-            // Read stderr async to avoid deadlock — git push writes progress to stderr
-            Task<string> stderrTask = process.StandardError.ReadToEndAsync();
-            string stdout = process.StandardOutput.ReadToEnd();
-            string stderr = stderrTask.GetAwaiter().GetResult();
             process.WaitForExit();
             return process.ExitCode;
         }
@@ -150,5 +122,47 @@ internal sealed class GitProcessRunner : IGitProcessRunner
         {
             AskPassScriptManager.Cleanup(askPassScript);
         }
+    }
+
+    /// <summary>
+    /// Builds the git push process. Its output is not redirected, so git's
+    /// messages and the remote's (rejections, push-protection hits, ruleset
+    /// violations, pre-push hook output) reach the caller. The token travels
+    /// only in AGENTGIT_TOKEN for the askpass script, never in the arguments
+    /// or the URL, so git cannot echo it.
+    /// </summary>
+    internal static ProcessStartInfo CreatePushStartInfo(
+        string repoPath,
+        string botName,
+        string botEmail,
+        string token,
+        string askPassScript,
+        string owner,
+        string repo,
+        string branch)
+    {
+        var psi = new ProcessStartInfo("git")
+        {
+            WorkingDirectory = repoPath,
+            UseShellExecute = false,
+            RedirectStandardOutput = false,
+            RedirectStandardError = false,
+        };
+
+        psi.Environment["GIT_AUTHOR_NAME"] = botName;
+        psi.Environment["GIT_AUTHOR_EMAIL"] = botEmail;
+        psi.Environment["GIT_COMMITTER_NAME"] = botName;
+        psi.Environment["GIT_COMMITTER_EMAIL"] = botEmail;
+        psi.Environment["AGENTGIT_TOKEN"] = token;
+        psi.Environment["GIT_ASKPASS"] = askPassScript;
+        psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
+
+        psi.ArgumentList.Add("-c");
+        psi.ArgumentList.Add("credential.helper=");
+        psi.ArgumentList.Add("push");
+        psi.ArgumentList.Add($"https://x-access-token@github.com/{owner}/{repo}.git");
+        psi.ArgumentList.Add(branch);
+
+        return psi;
     }
 }
