@@ -44,7 +44,7 @@ if [[ "${AGENT_GIT_WATCH_PR:-true}" != "false" ]]; then
         repo=$(gh repo view --json nameWithOwner --jq '.nameWithOwner' 2>/dev/null || echo "")
         if [[ -n "$repo" ]]; then
             cat <<WATCH_EOF
-{"event":"watch_request","repo":"$repo","pr":"$pr_num","action":"To monitor this PR for CI and reviews, call mcp-langchain-bridge execute_tool with toolName='watch', serverName='pr-watch', arguments={'repo':'$repo','pr':'$pr_num'}"}
+{"event":"watch_request","repo":"$repo","pr":"$pr_num","action":"To monitor this PR for CI and reviews, run ~/.local/bin/repokeel pr watch $pr_num --repo $repo"}
 WATCH_EOF
         fi
     fi
