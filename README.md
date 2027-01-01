@@ -1,31 +1,28 @@
 # AgentGit
 
-Give AI agents their own bot identity when committing and pushing to GitHub.
+**Stop signing your name to your AI agent's commits.**
 
-AgentGit authenticates as a [GitHub App](https://docs.github.com/en/apps) using the JWT-to-installation-token flow, then commits and pushes with the app's bot identity. No more AI commits showing up as a human.
+When a coding agent runs `git commit` on your machine, the commit carries your name and the push uses your credentials. Later, nobody can tell your work from the agent's, including you.
+
+AgentGit gives the agent a name of its own. It signs in as a [GitHub App](https://docs.github.com/en/apps) that you create, so every commit and push is marked `[bot]`, just like Dependabot's.
+
+- **Honest history.** `git blame` shows who really wrote the line.
+- **Less to give away.** The agent pushes with a short-lived token limited to the repositories you chose, not with your personal access token.
+- **Nothing for the agent to learn.** With a Claude Code hook, it runs plain `git commit` and AgentGit does the rest.
+- **Small and quick.** One native binary of about 8 MB, with no .NET runtime to install where it runs.
+
+Setup takes three steps: [create a GitHub App](#creating-your-github-app) (about 5 minutes), [build and configure](#setup), then [commit](#usage). The [project page](https://standsure.io/agentgit.html) has the short tour.
 
 ## How It Works
 
-```
-git commit -m "message"
-    |
-    v
-AgentGit intercepts (via hook or direct invocation)
-    |
-    v
-Generate JWT (RSA + Client ID)
-    |
-    v
-Look up installation for target repo
-    |
-    v
-Exchange JWT for installation token
-    |
-    v
-git commit as YourApp[bot] with bot email
-    |
-    v
-git push with token auth (via GIT_ASKPASS)
+```mermaid
+flowchart TD
+    A["git commit -m 'message'"] --> B["AgentGit takes over<br/>(by hook, or called directly)"]
+    B --> C["Sign a JWT<br/>(RSA key and Client ID)"]
+    C --> D["Find the app's installation<br/>for this repository"]
+    D --> E["Exchange the JWT for<br/>an installation token"]
+    E --> F["git commit as YourApp[bot]<br/>with the bot's email"]
+    F --> G["git push with the token<br/>(by GIT_ASKPASS)"]
 ```
 
 Commits appear as your GitHub App bot — e.g., `stand-sure-ai[bot]` — with the proper `@users.noreply.github.com` email, just like other GitHub App bots (Dependabot, Renovate, etc.).
@@ -178,7 +175,7 @@ AgentGit is a .NET 10 console app published as a Native AOT binary:
 
 ### Security
 
-- Private key permissions enforced (`PrivateKeyValidator` rejects world-readable keys)
+- Private key permissions enforced (`PrivateKeyValidator` rejects keys that your group or others can read or write)
 - Token passed via `GIT_ASKPASS` + env var, never in CLI args or URLs
 - Credential helpers disabled during push to prevent keychain override
 - `AskPassScriptManager` creates temporary scripts with restrictive permissions, cleaned up after use
@@ -186,7 +183,9 @@ AgentGit is a .NET 10 console app published as a Native AOT binary:
 ### Bot identity format
 
 - **Name:** `{AgentName}[bot]`
-- **Email:** `{AppId}+{AgentName}[bot]@users.noreply.github.com`
+- **Email:** `{BotUserId}+{AgentName}[bot]@users.noreply.github.com`
+
+`BotUserId` is the user id of the bot's own account, not the App ID. With the App ID, GitHub doesn't link the commits to the bot. AgentGit looks the id up on GitHub for each commit; set `GitHubApp:BotUserId` to skip that.
 
 ## Dependencies
 
