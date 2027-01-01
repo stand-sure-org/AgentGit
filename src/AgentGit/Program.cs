@@ -1,3 +1,5 @@
+using System.Net;
+
 using AgentGit;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +17,7 @@ builder.Services
 
 builder.Services.AddHttpClient<IGitHubAppAuthenticator, GitHubAppAuthenticator>();
 builder.Services.AddHttpClient<IGitHubUserResolver, GitHubUserResolver>();
+builder.Services.AddHttpClient<IGitHubCommenter, GitHubCommenter>();
 builder.Services.AddSingleton<IGitProcessRunner, GitProcessRunner>();
 
 using IHost host = builder.Build();
@@ -24,6 +27,17 @@ GitHubAppSettings settings = host.Services.GetRequiredService<IOptions<GitHubApp
 IGitProcessRunner git = host.Services.GetRequiredService<IGitProcessRunner>();
 IGitHubAppAuthenticator auth = host.Services.GetRequiredService<IGitHubAppAuthenticator>();
 IGitHubUserResolver users = host.Services.GetRequiredService<IGitHubUserResolver>();
+
+// A wrong comment request must never fall through to a commit
+CommentArguments? comment = CommentArguments.Parse(args);
+string commentBody = comment is not null && File.Exists(comment.BodyFile)
+    ? await File.ReadAllTextAsync(comment.BodyFile)
+    : "";
+if (CommentArguments.IsRequested(args) && string.IsNullOrWhiteSpace(commentBody))
+{
+    logger.CommentArgumentsInvalid();
+    return 64;
+}
 
 string repoPath = Environment.GetEnvironmentVariable("AGENT_GIT_REPO")
     ?? Directory.GetCurrentDirectory();
@@ -50,6 +64,33 @@ logger.ResolvedRepo(owner, repo);
 // Authenticate
 logger.GeneratingJwt(settings.ClientId);
 string jwt = JwtGenerator.Generate(settings.ClientId, settings.PrivateKeyPath);
+
+if (comment is not null)
+{
+    logger.Commenting(owner, repo, comment.Number);
+    try
+    {
+        // GitHub wants the first for issues and the second for PRs. The second could also approve, so this
+        // token never leaves the process.
+        var (_, commentToken, _) = await auth.AuthenticateAsync(
+            jwt, owner, repo,
+            permissions: new Dictionary<string, string> { ["issues"] = "write", ["pull_requests"] = "write" });
+        IGitHubCommenter commenter = host.Services.GetRequiredService<IGitHubCommenter>();
+        string url = await commenter.CommentAsync(commentToken, owner, repo, comment.Number, commentBody);
+        logger.Commented(url);
+        return 0;
+    }
+    catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Forbidden)
+    {
+        logger.CommentForbidden();
+        return 4;
+    }
+    catch (HttpRequestException error)
+    {
+        logger.CommentFailed(error.Message);
+        return 5;
+    }
+}
 
 var (installationId, token, expiresAt) = await auth.AuthenticateAsync(jwt, owner, repo);
 logger.FoundInstallation(installationId, owner, repo);

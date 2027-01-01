@@ -46,6 +46,7 @@ echo "agentgit: publishing $SHA"
 chmod 700 "$STAGE"
 
 install -m 0755 "$WORK/src/scripts/agent-git.sh" "$STAGE/agent-git.sh"
+install -m 0755 "$WORK/src/scripts/agent-comment.sh" "$STAGE/agent-comment.sh"
 for f in src/AgentGit/appsettings.json fnox.toml; do
     if [[ -f "$REPO/$f" ]]; then
         install -m 0600 "$REPO/$f" "$STAGE/$(basename "$f")"

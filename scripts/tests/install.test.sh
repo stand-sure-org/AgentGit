@@ -41,7 +41,7 @@ chmod +x "$T/dotnet"
 
 # Source repo = copy of this checkout's scripts, committed on main, with an origin.
 SRC="$T/src"; mkdir -p "$SRC/scripts" "$SRC/src/AgentGit"
-cp "$HERE/install.sh" "$HERE/agent-git.sh" "$SRC/scripts/"
+cp "$HERE/install.sh" "$HERE/agent-git.sh" "$HERE/agent-comment.sh" "$SRC/scripts/"
 echo '<Project/>' > "$SRC/src/AgentGit/AgentGit.csproj"
 git -C "$SRC" init -q -b main && git -C "$SRC" add -A && git -C "$SRC" commit -q -m init
 git init -q --bare "$T/origin.git"
@@ -60,6 +60,7 @@ check "install exits 0" '[ $rc -eq 0 ]'
 check "version dir named by origin/main sha" '[ -x "$ROOT/$SHA/AgentGit" ]'
 check "current points at that version" '[ "$(readlink "$ROOT/current")" = "$SHA" ]'
 check "wrapper installed next to binary" '[ -x "$ROOT/$SHA/agent-git.sh" ]'
+check "comment wrapper installed next to binary" '[ -x "$ROOT/$SHA/agent-comment.sh" ]'
 check "appsettings.json carried along" '[ -f "$ROOT/$SHA/appsettings.json" ]'
 check "fnox.toml carried along" '[ -f "$ROOT/$SHA/fnox.toml" ]'
 check "no worktree left behind" '[ "$(git -C "$SRC" worktree list | wc -l | tr -d " ")" = 1 ]'
@@ -96,6 +97,13 @@ check "wrapper passes repo and args to binary" '[[ "$out" == *"repo=$REPO"* && "
 check "wrapper runs binary from its install dir" '[[ "$out" == *"cwd=$(cd "$ROOT/$SHA2" && pwd -P)"* ]]'
 
 # --- wrapper run from the source checkout refuses (no binary there) --------
+out=$(PATH="$PATH_NO_FNOX" "$ROOT/current/agent-comment.sh" "$REPO" 7 /tmp/body.md 2>&1); rc=$?
+check "comment wrapper runs the binary" '[ "$rc" -eq 0 ]'
+out=$(PATH="$PATH_NO_FNOX" "$ROOT/current/agent-comment.sh" "$REPO" 7 body.md 2>&1); rc=$?
+check "comment wrapper refuses a relative file" '[ "$rc" -eq 64 ]'
+out=$(PATH="$PATH_NO_FNOX" "$ROOT/current/agent-git.sh" "$REPO" --comment 7 /tmp/body.md 2>&1); rc=$?
+check "commit wrapper refuses to comment" '[ "$rc" -eq 64 ]'
+
 out=$(PATH="$PATH_NO_FNOX" "$SRC/scripts/agent-git.sh" "$REPO" -m hi 2>&1); rc=$?
 check "uninstalled wrapper exits non-zero" '[ $rc -ne 0 ]'
 check "uninstalled wrapper points at install.sh" '[[ "$out" == *"install.sh"* ]]'

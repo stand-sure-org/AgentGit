@@ -47,8 +47,8 @@ Under **Repository permissions**, set:
 | Permission | Access | Why |
 |-----------|--------|-----|
 | **Contents** | Read & Write | Commit and push to repositories |
-
-That's it — no other permissions needed.
+| **Issues** | Read & Write | Comment on issues (optional) |
+| **Pull requests** | Read & Write | Comment on PRs (optional). It also allows approvals, which AgentGit never makes |
 
 ### Step 3: Choose Installation Scope
 
@@ -150,6 +150,14 @@ export GitHubApp__AgentName="your-app-name"
 ```
 
 All arguments after the repo path pass through to `git commit` unchanged.
+
+### Commenting as the bot
+
+```bash
+~/.local/share/agentgit/current/agent-comment.sh /path/to/repo 23 /absolute/path/comment.md
+```
+
+Comments on issue or PR 23 of that repo. Its token is limited to issues and PRs, and never leaves the process. It doesn't approve or reply inside a code review.
 
 ### Via Claude Code hook (transparent)
 

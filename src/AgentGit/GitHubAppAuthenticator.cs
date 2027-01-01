@@ -9,7 +9,8 @@ internal sealed class GitHubAppAuthenticator(HttpClient httpClient) : IGitHubApp
         string jwt,
         string owner,
         string repo,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Dictionary<string, string>? permissions = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get,
             $"https://api.github.com/repos/{owner}/{repo}/installation");
@@ -33,6 +34,12 @@ internal sealed class GitHubAppAuthenticator(HttpClient httpClient) : IGitHubApp
         tokenRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
         tokenRequest.Headers.UserAgent.Add(new ProductInfoHeaderValue("AgentGit", "1.0"));
         tokenRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+
+        if (permissions is not null)
+        {
+            tokenRequest.Content = JsonContent.Create(
+                new AccessTokenRequest { Permissions = permissions }, GitHubApiJsonContext.Default.AccessTokenRequest);
+        }
 
         var tokenResponse = await httpClient.SendAsync(tokenRequest, cancellationToken);
         tokenResponse.EnsureSuccessStatusCode();
