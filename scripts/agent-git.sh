@@ -26,6 +26,12 @@ if [[ ! -e "$repo_dir/.git" ]]; then
     exit 1
 fi
 
+# Commenting has its own script, so trusting this one covers commits only
+if [[ "${1:-}" == "--comment" ]]; then
+    echo "Error: use agent-comment.sh to comment" >&2
+    exit 64
+fi
+
 export AGENT_GIT_REPO="$repo_dir"
 
 pushd "${BIN_DIR}" > /dev/null

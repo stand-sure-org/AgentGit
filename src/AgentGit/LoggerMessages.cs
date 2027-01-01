@@ -22,6 +22,18 @@ internal static partial class LoggerMessages
     [LoggerMessage(Level = LogLevel.Information, Message = "Pushing to {Owner}/{Repo} branch {Branch}")]
     public static partial void Pushing(this ILogger logger, string owner, string repo, string branch);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Commenting on {Owner}/{Repo}#{Number} as the bot")]
+    public static partial void Commenting(this ILogger logger, string owner, string repo, int number);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Commented: {Url}")]
+    public static partial void Commented(this ILogger logger, string url);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Usage: --comment NUMBER BODY_FILE, where the file exists and isn't empty")]
+    public static partial void CommentArgumentsInvalid(this ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "GitHub refused ({StatusCode}). The App needs Issues: read and write, approved by the owner of the account it is installed on")]
+    public static partial void CommentRefused(this ILogger logger, int? statusCode);
+
     [LoggerMessage(Level = LogLevel.Error, Message = "git commit failed with exit code {ExitCode}")]
     public static partial void CommitFailed(this ILogger logger, int exitCode);
 

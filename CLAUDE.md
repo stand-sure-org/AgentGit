@@ -52,6 +52,8 @@ All args after the repo path pass through to `git commit` unchanged.
 
 **A Claude Code hook intercepts `git commit` globally** and rewrites it to use agent-git. Agents don't need to know about this tool — plain `git commit` just works with bot identity.
 
+To comment on an issue or PR as the bot: `~/.local/share/agentgit/current/agent-comment.sh /path/to/repo 23 /absolute/path/comment.md`.
+
 ## Agent Workflow Chains
 
 ### Commit → Push → Watch
