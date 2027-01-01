@@ -47,9 +47,8 @@ Under **Repository permissions**, set:
 | Permission | Access | Why |
 |-----------|--------|-----|
 | **Contents** | Read & Write | Commit and push to repositories |
-| **Issues** | Read & Write | Comment on issues and PRs (only if you want that) |
-
-Don't add **Pull requests**: it would let the bot approve PRs.
+| **Issues** | Read & Write | Comment on issues (optional) |
+| **Pull requests** | Read & Write | Comment on PRs (optional). It also allows approvals, which AgentGit never makes |
 
 ### Step 3: Choose Installation Scope
 
@@ -158,7 +157,7 @@ All arguments after the repo path pass through to `git commit` unchanged.
 ~/.local/share/agentgit/current/agent-comment.sh /path/to/repo 23 /absolute/path/comment.md
 ```
 
-Comments on issue or PR 23 of that repo. The token it uses can write to issues and nothing else. It can't reply inside a code review, which needs the Pull requests permission.
+Comments on issue or PR 23 of that repo. Its token is limited to issues and PRs, and never leaves the process. It doesn't approve or reply inside a code review.
 
 ### Via Claude Code hook (transparent)
 

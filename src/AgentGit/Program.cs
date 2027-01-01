@@ -68,8 +68,11 @@ if (comment is not null)
     logger.Commenting(owner, repo, comment.Number);
     try
     {
+        // GitHub wants the first for issues and the second for PRs. The second could also approve, so this
+        // token never leaves the process.
         var (_, commentToken, _) = await auth.AuthenticateAsync(
-            jwt, owner, repo, permissions: new Dictionary<string, string> { ["issues"] = "write" });
+            jwt, owner, repo,
+            permissions: new Dictionary<string, string> { ["issues"] = "write", ["pull_requests"] = "write" });
         IGitHubCommenter commenter = host.Services.GetRequiredService<IGitHubCommenter>();
         string url = await commenter.CommentAsync(commentToken, owner, repo, comment.Number, commentBody);
         logger.Commented(url);
