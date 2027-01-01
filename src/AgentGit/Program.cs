@@ -1,3 +1,5 @@
+using System.Net;
+
 using AgentGit;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -78,10 +80,15 @@ if (comment is not null)
         logger.Commented(url);
         return 0;
     }
+    catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Forbidden)
+    {
+        logger.CommentForbidden();
+        return 4;
+    }
     catch (HttpRequestException error)
     {
-        logger.CommentRefused((int?)error.StatusCode);
-        return 4;
+        logger.CommentFailed(error.Message);
+        return 5;
     }
 }
 

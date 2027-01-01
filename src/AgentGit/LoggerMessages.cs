@@ -31,8 +31,11 @@ internal static partial class LoggerMessages
     [LoggerMessage(Level = LogLevel.Error, Message = "Usage: --comment NUMBER BODY_FILE, where the file exists and isn't empty")]
     public static partial void CommentArgumentsInvalid(this ILogger logger);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "GitHub refused ({StatusCode}). The App needs Issues and Pull requests: read and write, approved by the owner of the account it is installed on")]
-    public static partial void CommentRefused(this ILogger logger, int? statusCode);
+    [LoggerMessage(Level = LogLevel.Error, Message = "GitHub refused (403). The App needs Issues and Pull requests: read and write, approved by the owner of the account it is installed on")]
+    public static partial void CommentForbidden(this ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Not commented: {Reason}")]
+    public static partial void CommentFailed(this ILogger logger, string reason);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "git commit failed with exit code {ExitCode}")]
     public static partial void CommitFailed(this ILogger logger, int exitCode);
