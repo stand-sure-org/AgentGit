@@ -78,7 +78,7 @@ For repos without auto-PR (like `stand-sure` personal repos):
 git add <files>
 git commit -m "message"          # agent-git handles commit + push
 gh pr create --title "..." ...   # agent creates PR separately
-/pr-watch <PR#>                  # agent starts monitoring CI/reviews
+repokeel pr watch <PR#>          # agent starts monitoring CI/reviews
 ```
 
 ### Environment Variables
